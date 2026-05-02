@@ -43,7 +43,7 @@ class Controller:
         self.tts = TextToSpeech()
         self.llm = LlmChat()
         self.log.info("priming LLM...")
-        self.llm.stream_chat("hello, don't reply anything")
+        self.llm.stream_chat("quelle est la capitale de la france?")
 
         # RAG subsystem (optional but preferred). If initialisation fails,
         # the assistant will still operate in plain LLM mode.
