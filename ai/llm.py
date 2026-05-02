@@ -1,32 +1,30 @@
 import logging
 from typing import Generator
 
-try:
-    from llama_cpp import Llama
-except Exception:  # pragma: no cover
-    Llama = None
+from openai import OpenAI
+
+OPENAI_BASE_URL = "http://localhost:11434/v1"
+OPENAI_API_KEY = ""
+#OPENAI_MODEL = "qwen3:0.6b"
+OPENAI_MODEL = "gemma3:1b"
+MAX_TOKENS = 2048
 
 
 class LlmChat:
     """
-    Offline LLM chat using llama.cpp bindings.
-    Loads GGUF model from models/llm.gguf.
+    LLM chat backed by an OpenAI-compatible local endpoint.
     """
 
-    def __init__(self, model_path: str = "models/gemma-3-4b-it-IQ4_XS.gguf") -> None:
+    def __init__(self) -> None:
         self.log = logging.getLogger("llm")
-        self._llm = None
+        self._client = None
         try:
-            if Llama is None:
-                raise RuntimeError("llama_cpp is not installed.")
-            self._llm = Llama(
-                model_path=model_path,
-                n_ctx=2048,
-                n_threads=4,
-                embedding=False,
+            self._client = OpenAI(
+                base_url=OPENAI_BASE_URL,
+                api_key=OPENAI_API_KEY,
             )
         except Exception as e:
-            self.log.exception("Failed to load LLM model: %s", e)
+            self.log.exception("Failed to initialize OpenAI-compatible client: %s", e)
 
     def stream_chat(
         self,
@@ -37,7 +35,7 @@ class LlmChat:
         Stateless single-turn chat.
         Streams tokens as they are generated.
         """
-        if self._llm is None:
+        if self._client is None:
             self.log.error("LLM not available.")
             return
 
@@ -46,33 +44,44 @@ class LlmChat:
             # that follows the requested SYSTEM / CONTEXT / USER structure.
             if context_chunks:
                 context_text = "\n\n".join(context_chunks)
-                full_prompt = (
-                    "SYSTEM:\n"
-                    "Use the provided context to answer clearly. "
-                    "If context is insufficient, answer normally.\n\n"
-                    "CONTEXT:\n"
-                    f"{context_text}\n\n"
-                    "USER:\n"
-                    f"{prompt}\n\n"
-                    "ASSISTANT:"
-                )
+                messages = [
+                    {
+                        "role": "system",
+                        "content": (
+                            "Use the provided context to answer briefly."                           
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": f"CONTEXT:\n{context_text}\n\nUSER:\n{prompt}",
+                    },
+                ]
             else:
                 # Fallback to the original concise, stateless prompt.
-                full_prompt = (
-                    "You are a concise helpful assistant running fully offline on a "
-                    "small device. Answer briefly.\n\nUser: "
-                    + prompt
-                    + "\nAssistant:"
-                )
+                messages = [
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a concise helpful assistant running fully offline "
+                            "on a small device. Answer briefly."
+                        ),
+                    },
+                    {"role": "user", "content": prompt},
+                ]
 
-            for token in self._llm(
-                full_prompt,
-                max_tokens=256,
-                stop=["User:", "Assistant:"],
+            stream = self._client.chat.completions.create(
+                model=OPENAI_MODEL,
+                messages=messages,
+                max_tokens=MAX_TOKENS,
+                reasoning_effort="none",
                 stream=True,
-            ):
+                temperature=0.1
+            )
+
+            for chunk in stream:
+                part = ""
                 try:
-                    part = token.get("choices", [{}])[0].get("text", "")
+                    part = chunk.choices[0].delta.content or ""
                 except Exception:
                     part = ""
                 if part:
@@ -81,3 +90,19 @@ class LlmChat:
             self.log.exception("LLM streaming failed.")
             return
 
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+
+    question = "hello"
+    print(f"Question: {question}")
+
+    llm = LlmChat()
+    response = ""
+
+    for token in llm.stream_chat(question):
+        print(token, end="", flush=True)
+        response += token
+
+    print()
+    print(f"Answer: {response.strip()}")

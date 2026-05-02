@@ -22,25 +22,29 @@ def download(url: str, dest: pathlib.Path) -> None:
 
 
 def main() -> None:
-    # LLM – tiny GGUF model suitable for Pi 5
-    # You can replace this with any GGUF path you prefer.
-    llm_url = (
-            "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-IQ4_XS.gguf"
-    )
-    download(llm_url, MODELS_DIR / "gemma-3-4b-it-IQ4_XS.gguf")
 
-    # YOLOv8 nano → models/yolo.pt
-    yolo_url = (
-        "https://github.com/ultralytics/assets/releases/download/v0.0.0/yolov8n.pt"
-    )
-    download(yolo_url, MODELS_DIR / "yolo.pt")
+    piper_url = ("https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx?download=true")
+    piper_dest = MODELS_DIR / "piper" / "fr_FR-upmc-medium.onnx"
+    download(piper_url, piper_dest)
+    piper_url = ("https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx.json?download=true")
+    piper_dest = MODELS_DIR / "piper" / "fr_FR-upmc-medium.onnx.json"
+    download(piper_url, piper_dest)
 
     # Vosk STT small English model → models/vosk/
     # Official mirror from alphacephei.
+    # vosk_url = (
+    #     "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
+    # )
+    # vosk_zip = MODELS_DIR / "vosk-model-small-en-us-0.15.zip"
+
+    # Vosk STT small French model → models/vosk/
+    # Official mirror from alphacephei.
     vosk_url = (
-        "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
+        "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip"
     )
-    vosk_zip = MODELS_DIR / "vosk-model-small-en-us-0.15.zip"
+    vosk_zip = MODELS_DIR / "vosk-model-small-fr-0.22.zip"
+
+
     download(vosk_url, vosk_zip)
 
     # Unpack Vosk if possible

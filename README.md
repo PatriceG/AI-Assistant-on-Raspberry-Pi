@@ -1,9 +1,14 @@
-# Multi-Modal-AI-Assistant-on-Raspberry-Pi-5
+# AI-Assistant-on-Raspberry-Pi
 
-**Local LLM + YOLO + RAG Memory + 0.96" OLED + Voice Interface
-Fully Offline | Raspberry Pi 5 | Hardware-Controlled | Edge AI System**
+**This assistant is heavily based on an [Multimodal AI Assistant for Raspberry Pi 5 by Suhas S Telkar](https://github.com/Chappie02/Multi-Modal-AI-Assistant-on-Raspberry-Pi-5)**
 
-A fully offline, embedded multimodal AI assistant built on the Raspberry Pi 5 that integrates real-time object detection, local large language model conversation, retrieval-augmented memory, voice interaction, and a hardware OLED user interface — all controlled entirely through physical buttons.
+It was simplified in order to run on a RPi4 with 4GB of Ram and improve the TTS engine (I replaced espeak by Piper).
+
+I replaced llama.cpp by API calls to Ollama running locally.
+
+**Speech-To-Text + Local LLM + RAG Memory + Text-To-Speech**
+
+**Fully Offline | Raspberry Pi 4 or 5 | Hardware-Controlled | Edge AI System**
 
 This system runs without any cloud APIs, external servers, or terminal interaction. Everything operates locally on-device.
 
@@ -14,13 +19,7 @@ This system runs without any cloud APIs, external servers, or terminal interacti
 - [System Architecture](#system-architecture)
 - [Hardware Requirements](#hardware-requirements)
 - [Hardware Wiring](#hardware-wiring)
-  - [OLED Display (SSD1306 0.96" I2C)](#oled-display-ssd1306-096-i2c)
-  - [Buttons (K1, K2, K3)](#push-buttons-k1-k2-k3)
-- [speed switch Push Button Controls](#button-controls)
-- [Operating Modes](#operating-modes)
-  - [LLM Conversation Mode (K1)](#llm-conversation-mode-k1)
-  - [Object Detection Mode (K2)](#object-detection-mode-k2)
-  - [Image Capture Mode (K3)](#image-capture-mode-k3)
+    - [Buttons (K1)](#push-buttons-k1)
 - [Project Structure](#project-structure)
 - [Installation](#installation)
   - [1. System Dependencies](#1-system-dependencies)
@@ -29,7 +28,6 @@ This system runs without any cloud APIs, external servers, or terminal interacti
   - [4. Model Downloads](#4-model-downloads)
   - [5. Hardware Interface Configuration](#5-hardware-interface-configuration)
 - [Usage](#usage)
-- [Demo](#Demo)
 - [License](#license)
 
 ---
@@ -38,28 +36,26 @@ This system runs without any cloud APIs, external servers, or terminal interacti
 
 ```
 +-----------------------------------------------------------------------+
-|                        RASPBERRY PI 5 (4GB)                           |
+|                        RASPBERRY PI 4 or 5 (4GB)                           |
 |                                                                       |
 |  +---------------------+    +--------------------------------------+  |
 |  |   HARDWARE LAYER    |    |           SOFTWARE LAYER             |  |
 |  |                     |    |                                      |  |
 |  |  [K1] GPIO 17 ------+--->|  ButtonListener (polling, 10ms)      |  |
-|  |  [K2] GPIO 27 ------+--->|       |                              |  |
-|  |  [K3] GPIO 22 ------+--->|       v                              |  |
 |  |                     |    |  EventQueue (thread-safe)            |  |
 |  |  USB Microphone ----+--->|       |                              |  |
-|  |  USB Speaker <------+----|       v                              |  |
+|  |  Speaker     <------+----|       v                              |  |
 |  |                     |    |  Controller (main thread)            |  |
-|  |  Camera Module -----+--->|   |        |         |               |  |
-|  |                     |    |   v        v         v               |  |
-|  |  SSD1306 OLED <-----+----|  LLM    Vision    AudioRecorder      |  |
-|  |  (I2C: SDA/SCL)     |    |  (llama  (YOLO    (sounddevice)      |  |
-|  |                     |    |   .cpp)   v8n)      |                |  |
-|  +---------------------+    |   |        |        v                |  |
-|                             |   |        |     STT (Vosk)          |  |
-|                             |   |        |        |                |  |
-|                             |   v        v        v                |  |
-|                             |  TTS (espeak) <-- response           |  |
+|  |                     |    |   |                  |               |  |
+|  |                     |    |   v                  v               |  |
+|  |                     |    |  LLM              AudioRecorder      |  |
+|  |                     |    |  (llama           (sounddevice)      |  |
+|  |                     |    |   .cpp)             |                |  |
+|  +---------------------+    |   |                 v                |  |
+|                             |   |              STT (Vosk)          |  |
+|                             |   |                 |                |  |
+|                             |   v                 v                |  |
+|                             |  TTS (Piper) <-- response            |  |
 |                             |                                      |  |
 |                             |  RAG Memory                          |  |
 |                             |   ChromaDB + sentence-transformers   |  |
@@ -69,8 +65,8 @@ This system runs without any cloud APIs, external servers, or terminal interacti
 | +------------------------------------------------------------------+  |
 | | THREADING MODEL                                                  |  |
 | |  Thread 1: main        --> Controller.handle_event() loop        |  |
-| |  Thread 2: animation   --> AnimationManager.run() (OLED eyes)    |  |
-| |  Thread 3: buttons     --> ButtonListener.run() (GPIO polling)   |  |
+| |                                                                  |  |
+| |                                                                  |  |
 | +------------------------------------------------------------------+  |
 +-----------------------------------------------------------------------+
 ```
@@ -79,57 +75,24 @@ This system runs without any cloud APIs, external servers, or terminal interacti
 
 ## Hardware Requirements
 
-| Component               | Specification                     |
-|-------------------------|-----------------------------------|
-| Single-Board Computer   | Raspberry Pi 5 (4GB recommended)  |
-| Operating System        | Raspberry Pi OS 64-bit (Bookworm) |
-| Camera                  | Raspberry Pi Camera Module v2/v3  |
-| Microphone              | USB microphone                    |
-| Speaker                 | USB speaker    |
-| Display                 | 0.96 inch OLED display rotary encoder combination module|
+| Component               | Specification                          |
+|-------------------------|----------------------------------------|
+| Single-Board Computer   | Raspberry Pi 4 or 5 (4GB recommended)  |
+| Operating System        | Raspberry Pi OS 64-bit (Bookworm)      |
+| Microphone              | USB microphone                         |
+| Speaker                 | speaker (wired, USB or Bluetooth, but bluetooth on RPi may be hard to steup)      |
 
 ---
 
 ## Hardware Wiring
 
-### OLED Display (SSD1306 0.96" I2C)
+### Push Button (K1)
 
-The OLED communicates over the I2C bus. Connect to the Raspberry Pi 5 GPIO header as follows:
-
-| OLED Pin | Function | RPi 5 Pin (Board) | RPi 5 Pin (BCM) |
-|----------|----------|--------------------|------------------|
-| VCC      | Power    | Pin 1              | 3.3V             |
-| GND      | Ground   | Pin 6              | GND              |
-| SCL      | Clock    | Pin 5              | GPIO 3 (SCL1)    |
-| SDA      | Data     | Pin 3              | GPIO 2 (SDA1)    |
-
-```
-  SSD1306 OLED (Front)
-  +------------------+
-  |                  |
-  |   128 x 64 px   |
-  |                  |
-  +--+-+-+-+---------+
-     | | | |
-    VCC GND SCL SDA
-     |   |   |   |
-     |   |   |   +---> RPi Pin 3  (GPIO 2 / SDA1)
-     |   |   +-------> RPi Pin 5  (GPIO 3 / SCL1)
-     |   +-----------> RPi Pin 6  (GND)
-     +---------------> RPi Pin 1  (3.3V)
-```
-
-> **Note:** The software applies a 180-degree rotation to the display buffer by default (`rotate_180 = True` in `hardware/oled.py`). If the display appears inverted, set this flag to `False`.
-
-### 3-speed switch Push Buttons (K1, K2, K3)
-
-All buttons use BCM-numbered GPIO pins configured with internal pull-up resistors. Each button connects its respective GPIO pin to GND when pressed (active-low logic).
+The button uses BCM-numbered GPIO pins configured with internal pull-up resistors and connects its GPIO pin to GND when pressed (active-low logic).
 
 | Button | Function         | GPIO (BCM) | Board Pin |
 |--------|------------------|------------|-----------|
 | K1     | Push-to-Talk     | GPIO 17    | Pin 11    |
-| K2     | Object Detection | GPIO 27    | Pin 13    |
-| K3     | Image Capture    | GPIO 22    | Pin 15    |
 
 ---
 
@@ -137,43 +100,24 @@ All buttons use BCM-numbered GPIO pins configured with internal pull-up resistor
 
 | Button | Action     | Behavior                                        |
 |--------|------------|-------------------------------------------------|
-| K1     | Hold >= 1s | Push-to-talk. Hold to record, release to submit |
-| K2     | Press      | Capture image and run YOLOv8 object detection   |
-| K3     | Press      | Capture image and save to local storage         |
+| K1     | Hold >= 0.75s | Push-to-talk. Hold to record, release to submit |
 
-All interactions are event-driven. The `ButtonListener` thread polls GPIO at 10ms intervals and pushes `ButtonEvent` objects into a thread-safe queue consumed by the `Controller` on the main thread.
+Interactions are event-driven. The `ButtonListener` thread polls GPIO at 10ms intervals and pushes `ButtonEvent` objects into a thread-safe queue consumed by the `Controller` on the main thread.
 
 ---
 
-## Operating Modes
+## Operating Mode
 
-### LLM Conversation Mode (K1)
-
-1. User holds **K1** for at least 1 second to activate push-to-talk.
-2. Audio is recorded via USB microphone using `sounddevice` (16kHz, mono).
+1. User holds **K1** for at least 0.75 second to activate push-to-talk.
+2. Audio is recorded via USB microphone using `sounddevice` (44.1kHz, mono).
 3. On release, the audio buffer is written to a temporary WAV file.
 4. **Vosk** performs offline speech-to-text transcription.
 5. The transcribed text is sent to the **RAG retriever**, which queries ChromaDB for the top-3 most relevant context chunks (knowledge base entries and past conversations).
-6. The augmented prompt (system + context + user query) is passed to **Gemma 3 4B** via `llama-cpp-python`.
-7. Tokens stream to the OLED display in real time (word-wrapped, last 4 lines visible).
-8. After generation completes, the full response is spoken aloud via **espeak**.
+6. The augmented prompt (system + context + user query) is passed to a locally running Ollama.
+8. After generation completes, the full response is spoken aloud via **Piper**.
 9. The question-answer pair is persisted into the RAG vector store for future retrieval.
 
 If RAG initialization or retrieval fails at any point, the system falls back to plain LLM inference without interrupting the user experience.
-
-### Object Detection Mode (K2)
-
-1. User presses **K2**.
-2. A still image is captured from the Pi Camera module.
-3. **YOLOv8 Nano** runs inference on the captured frame.
-4. The first detected object label is displayed on the OLED and spoken via TTS.
-5. If no object is detected, "No object detected" is displayed and spoken.
-
-### Image Capture Mode (K3)
-
-1. User presses **K3** (short press, < 1 second).
-2. A timestamped JPEG image is captured and saved to `storage/images/`.
-3. Confirmation is displayed on the OLED.
 
 ---
 
@@ -187,17 +131,14 @@ assistant/
 |
 |-- ai/
 |   |-- llm.py                  # LLM inference via llama-cpp-python (Gemma GGUF)
-|   |-- vision.py               # Camera capture and YOLOv8 object detection
 |
 |-- audio/
 |   |-- recorder.py             # Push-to-talk audio recording (sounddevice)
 |   |-- stt.py                  # Offline speech-to-text (Vosk)
-|   |-- tts.py                  # Offline text-to-speech (espeak)
+|   |-- tts.py                  # Offline text-to-speech (Piper)
 |
 |-- hardware/
 |   |-- buttons.py              # GPIO button listener with debounce logic
-|   |-- oled.py                 # SSD1306 OLED driver (I2C, 128x64)
-|   |-- animation.py            # Idle eye animation loop for OLED
 |
 |-- rag/
 |   |-- __init__.py
@@ -211,20 +152,16 @@ assistant/
 |-- data/
 |   |-- knowledge_base/         # Plain text files for RAG indexing (.txt)
 |
-|-- models/                     # (created at runtime)
-|   |-- gemma-3-4b-it-IQ4_XS.gguf
-|   |-- yolo.pt
-|   |-- vosk/
+|-- models/                     # (created at runtime)|   
+|   |-- piper/
 |
-|-- storage/
-|   |-- images/                 # Captured images from K2/K3 (created at runtime)
 ```
 
 ---
 
 ## Installation
 
-All steps below assume a fresh Raspberry Pi OS 64-bit (Bookworm) installation on a Raspberry Pi 5.
+All steps below assume a fresh Raspberry Pi OS 64-bit (Bookworm) installation on a Raspberry Pi 4 or 5.
 
 ### 1. System Dependencies
 
@@ -237,39 +174,30 @@ sudo apt install -y \
     python3-dev \
     python3-venv \
     python3-pip \
-    python3-picamera2 \
-    libcamera-dev \
-    libcap-dev \
-    espeak \
     libportaudio2 \
     portaudio19-dev \
-    libjpeg-dev \
     zlib1g-dev \
     libfreetype6-dev \
-    i2c-tools \
     git \
-    cmake \
     build-essential
+
+#install ollama
+curl -fsSL https://ollama.com/install.sh | sh
+
+#you may want to preload the model and try-out ollama on the shell. 
+#if so do:
+ollama run gemma3:1b
+
 ```
 
-Verify I2C detection after wiring the OLED:
-
 ```bash
-sudo i2cdetect -y 1
-```
-
-The SSD1306 should appear at address `0x3C`.
-
-### 2. Virtual Environment Setup
-
-```bash
-cd ~/Desktop/mark69/assistant
+cd ~/AI-Assistant-on-Raspberry-Pi
 
 python3 -m venv venv --system-site-packages
 source venv/bin/activate
 ```
 
-> **Note:** The `--system-site-packages` flag is required to inherit `picamera2` and other system-installed packages that are not available via pip.
+> **Note:** The `--system-site-packages` flag is required to inherit system-installed packages that are not available via pip.
 
 ### 3. Python Requirements
 
@@ -282,18 +210,17 @@ pip install -r requirements.txt
 
 | Package                          | Purpose                                   |
 |----------------------------------|-------------------------------------------|
-| `llama-cpp-python`               | LLM inference (Gemma GGUF via llama.cpp)  |
-| `ultralytics`                    | YOLOv8 object detection                   |
-| `picamera2`                      | Raspberry Pi camera interface             |
 | `sounddevice`                    | USB microphone audio capture              |
 | `numpy`                          | Numerical operations                      |
 | `Pillow`                         | Image processing and OLED rendering       |
-| `adafruit-circuitpython-ssd1306` | SSD1306 OLED I2C driver                   |
 | `RPi.GPIO`                       | GPIO pin access                           |
 | `rpi-lgpio`                      | GPIO compatibility layer for Pi 5         |
+| `gpiozero`                       | High-level and easy GPÏO access           |
+| `openai`                         | Easily call openai-compatible LLM endpoints|
 | `vosk`                           | Offline speech-to-text                    |
 | `chromadb`                       | Persistent vector database for RAG        |
 | `sentence-transformers`          | Text embeddings (all-MiniLM-L6-v2)        |
+| `piper-tts`                      | High quality Text To Speech engine        |
 
 > **Important:** `llama-cpp-python` compiles from source on ARM64. Expect the initial installation to take 10-15 minutes on a Raspberry Pi 5.
 
@@ -394,4 +321,14 @@ No terminal interaction is required after launch. All feedback is delivered thro
 
 Released under MIT License
 
-Copyright (c) 2026 Suhas S Telkar
+Copyright (c) 2026 Suhas S Telkar with changes by Patrice Godard
+
+## Install Service
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp ~/AI-Assistant-on-Raspberry-Pi/ai-assistant.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now ai-assistant.service
+loginctl enable-linger pat
+```

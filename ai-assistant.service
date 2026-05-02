@@ -1,0 +1,18 @@
+[Unit]
+Description=AI Assistant (Raspberry Pi)
+After=network-online.target pulseaudio.service pulseaudio.socket
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/tmp
+Environment=PYTHONUNBUFFERED=1
+Environment=XDG_RUNTIME_DIR=/run/user/%U
+ExecStart=~/AI-Assistant-on-Raspberry-Pi/venv/bin/python ~/AI-Assistant-on-Raspberry-Pi/main.py
+Restart=on-failure
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
