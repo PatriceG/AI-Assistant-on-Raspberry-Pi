@@ -273,62 +273,33 @@ sudo reboot
 ## Usage
 
 ```bash
-cd ~/Desktop/mark69/assistant
 source venv/bin/activate
 python main.py
 ```
 
-The system starts three concurrent threads:
+The system starts two concurrent threads:
 
-1. **Animation thread** -- renders the idle eye animation on the OLED.
-2. **Button listener thread** -- polls GPIO pins for K1/K2/K3 events.
+2. **Button listener thread** -- polls GPIO pins for button events.
 3. **Main thread** -- processes button events through the `Controller`.
 
-No terminal interaction is required after launch. All feedback is delivered through the OLED display and USB speaker.
-
-## Performance Notes
-
-| Metric                           | Approximate Value                |
-|----------------------------------|----------------------------------|
-| Cold boot to idle animation      | 15-25 seconds                    |
-| LLM first-token latency         | 3-8 seconds                      |
-| LLM token generation rate       | 5-10 tokens/second               |
-| YOLOv8 Nano inference (first)   | 30+ seconds (model loading)      |
-| YOLOv8 Nano inference (cached)  | 1-3 seconds                      |
-| Vosk STT transcription          | Near real-time                   |
-| RAG embedding + retrieval       | 0.5-2 seconds                    |
-| OLED refresh rate               | ~20 FPS (animation loop)         |
-
-- The Gemma 3 4B IQ4_XS quantization is selected specifically for the Pi 5's 4GB memory constraint. Peak RAM usage during LLM inference may reach 3.2-3.5 GB.
-- The `n_ctx=2048` context window and `max_tokens=256` limits are tuned to balance response quality against memory and latency on ARM64.
-- The RAG vector store uses a rolling window of 100 conversation entries to prevent unbounded disk and memory growth.
-- The embedding model (`all-MiniLM-L6-v2`) is loaded once as a singleton and retained in memory for the process lifetime.
-- YOLOv8 Nano is the smallest variant in the YOLO family; larger models (e.g., YOLOv8s, YOLOv8m) will exceed practical inference time on the Pi 5.
-
-
-## Demo
-<p align="left">
-  <img src="https://github.com/user-attachments/assets/2211b823-ea61-4bdd-9bb5-43c0f1450c62" width="500">
-</p>
-<p align="left">
-  <img src="https://github.com/user-attachments/assets/913da2bd-7748-4fc3-b378-35c95680a539" width="500">
-</p>
-<p align="left">
-  <img src="https://github.com/user-attachments/assets/e21d83fe-214d-446e-8455-0748ebc4b440" width="500">
-</p>
-
-## License
-
-Released under MIT License
-
-Copyright (c) 2026 Suhas S Telkar with changes by Patrice Godard
+No terminal interaction is required after launch. All feedback is delivered through the speaker.
 
 ## Install Service
+
+If you want auto-start at boot-up you may install the assistant as a system service.
+
+It needs to be a user service in order to be able to access the audio subsystem I'm using (Bluetooth speaker via PulseAudio)
 
 ```bash
 mkdir -p ~/.config/systemd/user
 cp ~/AI-Assistant-on-Raspberry-Pi/ai-assistant.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now ai-assistant.service
-loginctl enable-linger pat
 ```
+
+## License
+
+Released under MIT License
+
+Copyright (c) 2026 Suhas S Telkar (original version) with changes by Patrice Godard
+
