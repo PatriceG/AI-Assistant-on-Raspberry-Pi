@@ -16,10 +16,10 @@ class TextToSpeech:
         self.log = logging.getLogger("tts")
         self.voice = voice
         self.synthesis_config = SynthesisConfig(
-        volume=1,  # half as loud
-        length_scale=0.95,
-        noise_scale=0.7,  # more audio variation
-        noise_w_scale=0.7,  # more speaking variation
+        volume=1,  
+        length_scale=1.0,  # speed speech scale
+        noise_scale=0.69,  # audio variation
+        noise_w_scale=0.7,  # speaking variation
         normalize_audio=True, # use raw audio from voice
         )
         self.voice =PiperVoice.load(script_dir.parent / "models" / "piper" / "fr_FR-upmc-medium.onnx")
