@@ -1,12 +1,17 @@
+from logging import config
+import sys
 import logging
 from typing import Generator
-
 from openai import OpenAI
+
+from .agent import run_agent
+from .config import get_session_config
+from .tools import build_tool_registry
 
 OPENAI_BASE_URL = "http://localhost:11434/v1"
 OPENAI_API_KEY = ""
 #OPENAI_MODEL = "qwen3:0.6b"
-OPENAI_MODEL = "gemma3:1b"
+OPENAI_MODEL = "lukaspetrik/gemma3-tools:1b"
 MAX_TOKENS = 2048
 
 
@@ -25,6 +30,17 @@ class LlmChat:
             )
         except Exception as e:
             self.log.exception("Failed to initialize OpenAI-compatible client: %s", e)
+
+        #initialize tools
+        self.tool_registry = build_tool_registry()
+
+        try:
+            self.config = get_session_config(sorted(self.tool_registry))
+        except ValueError as exc:
+            print(f"Configuration error: {exc}", file=sys.stderr)
+            return 1
+    
+        print(f"  enabled_tools: {', '.join(self.config.enabled_tool_names)}")
 
     def stream_chat(
         self,
@@ -69,23 +85,46 @@ class LlmChat:
                     {"role": "user", "content": prompt},
                 ]
 
-            stream = self._client.chat.completions.create(
-                model=OPENAI_MODEL,
-                messages=messages,
-                max_tokens=MAX_TOKENS,
-                reasoning_effort="none",
-                stream=True,
-                temperature=0.1
-            )
 
-            for chunk in stream:
-                part = ""
-                try:
-                    part = chunk.choices[0].delta.content or ""
-                except Exception:
-                    part = ""
-                if part:
-                    yield part
+            try:
+                self.config.question = prompt
+                result = run_agent(self.config, self.tool_registry)
+            except Exception as exc:  # pragma: no cover - CLI surface
+                print(f"\nAgent execution failed: {exc}", file=sys.stderr)                
+
+            print("\nTool activity")
+            if result.tool_invocations:
+                for invocation in result.tool_invocations:
+                    print(f"  tool: {invocation.name}")
+                    print(f"  args: {invocation.args}")
+                    print(f"  result: {invocation.result}")
+            else:
+                print("  No tool was used.")
+
+            print("\nFinal answer")
+            print(result.final_response)
+            yield result.final_response
+
+
+            # stream = self._client.chat.completions.create(
+            #     model=OPENAI_MODEL,
+            #     messages=messages,
+            #     max_tokens=MAX_TOKENS,
+            #     reasoning_effort="none",
+            #     stream=True,
+            #     temperature=0.1
+            # )
+
+            # for chunk in stream:
+            #     part = ""
+            #     try:
+            #         part = chunk.choices[0].delta.content or ""
+            #     except Exception:
+            #         part = ""
+            #     if part:
+            #         yield part
+
+
         except Exception:
             self.log.exception("LLM streaming failed.")
             return

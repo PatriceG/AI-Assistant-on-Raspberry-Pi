@@ -13,3 +13,5 @@ vosk
 rpi-lgpio
 piper-tts
 gpiozero
+langchain
+langchain-openai
