@@ -4,7 +4,7 @@ from typing import Generator
 from openai import OpenAI
 
 OPENAI_BASE_URL = "http://localhost:11434/v1"
-OPENAI_API_KEY = ""
+OPENAI_API_KEY = "dummy_key"
 #OPENAI_MODEL = "qwen3:0.6b"
 OPENAI_MODEL = "gemma3:1b"
 MAX_TOKENS = 2048

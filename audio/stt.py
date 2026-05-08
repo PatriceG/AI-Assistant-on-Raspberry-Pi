@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 from typing import Optional
 
 try:
@@ -13,7 +14,7 @@ class SpeechToText:
     Expects a model folder at models/vosk/.
     """
 
-    def __init__(self, model_path: str = "models/vosk") -> None:
+    def __init__(self, model_path: str = str(Path(__file__).resolve().parent.parent / "models" / "vosk")) -> None:
         self.log = logging.getLogger("stt")
         self.model = None
         try:
@@ -57,4 +58,3 @@ class SpeechToText:
         except Exception:
             self.log.exception("STT transcription failed.")
             return None
-
