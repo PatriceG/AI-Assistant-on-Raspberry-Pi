@@ -236,19 +236,12 @@ This downloads three models into the `models/` directory:
 
 | Model                            | File                             | Size   | Source                    |
 |----------------------------------|----------------------------------|--------|---------------------------|
-| Gemma 3 4B Instruct (IQ4_XS)    | `gemma-3-4b-it-IQ4_XS.gguf`     | ~2.3GB | Hugging Face (unsloth)    |
-| YOLOv8 Nano                     | `yolo.pt`                        | ~6MB   | Ultralytics               |
-| Vosk English (small)            | `vosk/` (extracted directory)    | ~40MB  | alphacephei.com           |
-
-**To use a custom YOLO model** (e.g., a fine-tuned `best.pt`):
-
-```bash
-cp /path/to/your/best.pt models/yolo.pt
-```
-
-The `VisionSystem` class loads from `models/yolo.pt` by default.
+| Piper French voice    | `fr_FR-upmc-medium.onnx`     |  | Hugging Face    |
+| Vosk French (small)            | vosk-model-small-fr-0.22.zip   |  | alphacephei.com           |
 
 The **sentence-transformers** embedding model (`all-MiniLM-L6-v2`) is downloaded automatically on first application launch via the `sentence_transformers` library.
+
+**gemma3:1b** must be available in the local ollama as explained before (or you may change the inference endpoint in the ai/llm.py file
 
 ---
 
@@ -270,7 +263,7 @@ No terminal interaction is required after launch. All feedback is delivered thro
 
 If you want auto-start at boot-up you may install the assistant as a system service.
 
-It needs to be a user service in order to be able to access the audio subsystem I'm using (Bluetooth speaker via PulseAudio)
+It needs to be a **user service** in order to be able to access the audio subsystem (I'm using a Bluetooth speaker via PulseAudio)
 
 ```bash
 mkdir -p ~/.config/systemd/user
