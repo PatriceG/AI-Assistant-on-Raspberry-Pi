@@ -250,24 +250,6 @@ The `VisionSystem` class loads from `models/yolo.pt` by default.
 
 The **sentence-transformers** embedding model (`all-MiniLM-L6-v2`) is downloaded automatically on first application launch via the `sentence_transformers` library.
 
-### 5. Hardware Interface Configuration
-
-Ensure I2C are enabled via `raspi-config`:
-
-```bash
-sudo raspi-config
-```
-
-Navigate to **Interface Options** and enable:
-- I2C
-- Camera (Legacy) -- if using Camera Module v2
-
-Reboot after making changes:
-
-```bash
-sudo reboot
-```
-
 ---
 
 ## Usage
